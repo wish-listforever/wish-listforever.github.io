@@ -405,6 +405,7 @@ function readHashCfg() {
 function parseCode(text) {
   text = String(text || '').replace(/\s+/g, '').trim();
   const m = text.match(/c=([A-Za-z0-9_\-+/=%]+)/);
+  if (/^[a-z0-9]{4}(-?[a-z0-9]{4}){3}$/i.test(text)) { const k = text.toLowerCase().replace(/-/g,'').match(/.{4}/g).join('-'); return { t: 'sb', u: 'https://xzoroyjvrvhmlxbuvoje.supabase.co', a: 'sb_publishable_XyN_uLiaUmDD46DkwZUYRQ_UP81mKWE', k }; }
   const raw = m ? m[1] : text;
   try { const o = JSON.parse(decodeURIComponent(escape(atob(decodeURIComponent(raw).replace(/-/g,'+').replace(/_/g,'/'))))); if (o.u && o.k) return o; } catch (e) {}
   return null;
@@ -834,17 +835,13 @@ function renderSetup(err) {
   app.innerHTML = `<div class="setup"><div class="card">
     <img src="icon-192.png" alt="">
     <h1>Мои дела</h1>
-    <p>Задачи, напоминания и расписание из Google Календаря в одном месте.</p>
-    <input class="inp" id="codeInput" placeholder="Вставь ссылку подключения" autocomplete="off">
-    <button class="btn primary" id="codeBtn" style="width:100%">Подключить</button>
-    <button class="btn" id="pasteBtn" style="width:100%;margin-top:10px">📋 Вставить из буфера</button>
+    <input class="inp" id="codeInput" placeholder="Код" autocomplete="off" autocapitalize="off" spellcheck="false" style="text-align:center;font-size:20px;letter-spacing:.08em">
+    <button class="btn primary" id="codeBtn" style="width:100%">Войти</button>
     ${err ? `<p style="color:var(--danger);margin:14px 0 0">${esc(err)}</p>` : ''}
-    <p class="hint" style="margin-top:16px">Ссылку подключения прислал Claude в чате. Её нужно вставить один раз на каждом устройстве.</p>
-    <p class="hint"><a href="?demo" style="color:var(--accent);font-weight:800">Посмотреть демо</a></p>
   </div></div>`;
   const go = async text => {
     const c = parseCode(text);
-    if (!c) return renderSetup('Не похоже на ссылку подключения');
+    if (!c) return renderSetup('Неверный код');
     cfg = c;
     try { await api('ping'); } catch (e) { cfg = null; return renderSetup('Не удалось подключиться: ' + e.message); }
     localStorage.setItem(LS.cfg, JSON.stringify(cfg));
@@ -852,7 +849,7 @@ function renderSetup(err) {
     toast('Подключено! 🎉'); render(); load(true);
   };
   $('#codeBtn').onclick = () => go($('#codeInput').value);
-  $('#pasteBtn').onclick = async () => { try { go(await navigator.clipboard.readText()); } catch (e) { toast('Не получилось прочитать буфер, вставь вручную'); } };
+  $('#codeInput').onkeydown = e => { if (e.key === 'Enter') go($('#codeInput').value); };
 }
 
 /* ================= sheet ================= */
