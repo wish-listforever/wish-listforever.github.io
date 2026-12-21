@@ -488,6 +488,7 @@ async function sbApi(action, data) {
         if (t.repeat === 'daily' || t.repeat === 'weekdays') d0.setDate(d0.getDate() + 1);
         else if (t.repeat === 'weekly') d0.setDate(d0.getDate() + 7);
         else if (t.repeat === 'monthly') d0.setMonth(d0.getMonth() + 1);
+        else if (t.repeat === 'yearly') d0.setFullYear(d0.getFullYear() + 1);
         else break;
       }
     }
@@ -889,12 +890,12 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSheet()
 
 const REM_TIMED = [[0, 'В начале'], [10, 'За 10 мин'], [30, 'За 30 мин'], [60, 'За час'], [180, 'За 3 часа'], [1440, 'За день']];
 const REM_ALLDAY = [[180, 'Накануне в 21:00'], [900, 'Накануне в 9:00'], [2340, 'За 2 дня']];
-const REPEATS = [['none', 'Не повторять'], ['daily', 'Каждый день'], ['weekdays', 'По будням'], ['weekly', 'Каждую неделю'], ['monthly', 'Каждый месяц']];
+const REPEATS = [['none', 'Не повторять'], ['daily', 'Каждый день'], ['weekdays', 'По будням'], ['weekly', 'Каждую неделю'], ['monthly', 'Каждый месяц'], ['yearly', 'Каждый год']];
 const DURS = [[15, '15 мин'], [30, '30 мин'], [60, '1 час'], [120, '2 часа']];
 
 const REM_T = [[-1, 'Нет'], [0, 'В момент начала'], [5, 'За 5 минут'], [10, 'За 10 минут'], [15, 'За 15 минут'], [30, 'За 30 минут'], [60, 'За 1 час'], [120, 'За 2 часа'], [1440, 'За 1 день'], [2880, 'За 2 дня']];
 const REM_A = [[-1, 'Нет'], [180, 'Накануне в 21:00'], [900, 'Накануне в 9:00'], [2340, 'За 2 дня в 9:00']];
-const REP_L = [['none', 'Никогда'], ['daily', 'Каждый день'], ['weekdays', 'По будням'], ['weekly', 'Каждую неделю'], ['monthly', 'Каждый месяц']];
+const REP_L = [['none', 'Никогда'], ['daily', 'Каждый день'], ['weekdays', 'По будням'], ['weekly', 'Каждую неделю'], ['monthly', 'Каждый месяц'], ['yearly', 'Каждый год']];
 const toMin = t => { const [h, m] = t.split(':').map(Number); return h * 60 + m; };
 const fromMin = m => pad(Math.floor(((m % 1440) + 1440) % 1440 / 60)) + ':' + pad(((m % 60) + 60) % 60);
 
@@ -992,7 +993,7 @@ function taskForm(init) {
 function openEvent(e) {
   if (e.task) {
     const d = new Date(e.start);
-    return taskForm({ id: e.id, title: e.title, notes: e.notes, cat: e.cat, date: ymd(d), time: e.allDay ? '' : hm(e.start), dur: Math.max(15, Math.round((e.end - e.start) / 60000)), remind: e.remind && e.remind.length ? e.remind : [], repeat: ['daily','weekdays','weekly','monthly'].includes(e.rep) ? e.rep : 'none', rec: e.rec, endDate: e.allDay ? ymd(new Date(e.end - DAY)) : '' });
+    return taskForm({ id: e.id, title: e.title, notes: e.notes, cat: e.cat, date: ymd(d), time: e.allDay ? '' : hm(e.start), dur: Math.max(15, Math.round((e.end - e.start) / 60000)), remind: e.remind && e.remind.length ? e.remind : [], repeat: ['daily','weekdays','weekly','monthly','yearly'].includes(e.rep) ? e.rep : 'none', rec: e.rec, endDate: e.allDay ? ymd(new Date(e.end - DAY)) : '' });
   }
   const d = new Date(e.start);
   const when = e.allDay ? `${cap(fmt(d, { weekday: 'long', day: 'numeric', month: 'long' }))}, весь день` : `${cap(fmt(d, { weekday: 'long', day: 'numeric', month: 'long' }))}, ${hm(e.start)}–${hm(e.end)}`;
@@ -1080,6 +1081,7 @@ function parseChunk(raw, ctx) {
   else if (cut(/\s(по будням|в будни)\s/)) r.repeat = 'weekdays';
   else if (cut(/\s(каждую неделю|еженедельно)\s/)) r.repeat = 'weekly';
   else if (cut(/\s(каждый месяц|ежемесячно)\s/)) r.repeat = 'monthly';
+  else if (cut(/\s(каждый год|ежегодно)\s/)) r.repeat = 'yearly';
   else if ((m = cut(/\sкажд(?:ый|ую|ое)\s(понедельник|вторник|среду|четверг|пятницу|субботу|воскресенье)\s/))) { r.repeat = 'weekly'; const w = WDAYS.find(([k]) => m[1].startsWith(k.slice(0, 4))); r.date = nextWeekday(w[1], today); r.explicitDate = true; }
   // напоминание
   if ((m = cut(/\s(?:напомни(?:ть)?(?: мне)?\s)?за (\d+|час|полчаса|день|пять|десять|пятнадцать|двадцать|тридцать) ?(минут[уы]?|мин|час(?:а|ов)?|дн(?:я|ей)|день)?\s/))) {
