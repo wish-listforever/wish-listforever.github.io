@@ -263,7 +263,7 @@ h2.sec .seg button.on{background:var(--card);color:var(--fg)}
 @media (min-width:700px){.wg-ev{font-size:12px}.wg-pill{font-size:11.5px}}
 /* большой месяц */
 .bmp{padding:12px 3px}
-@media (max-width:699px){.bmp{margin-left:-10px;margin-right:-10px;border-radius:18px}}
+@media (max-width:699px){.bmp{margin-left:-16px;margin-right:-16px;border-radius:0;padding:10px 1px;border-left:0;border-right:0}.bm{gap:1px}.bm-cell{min-height:150px;padding:3px 1px;border-radius:6px}.bm-ev{font-size:11.5px;line-height:1.15;padding:2px 2px 2px 3px;-webkit-line-clamp:4}.bm-n{font-size:16px}.bm-wd{font-size:12px}}
 .bm{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px}
 .bm-wd{text-align:center;font-size:11px;font-weight:900;color:var(--muted);text-transform:uppercase;padding-bottom:4px}
 .bm-wd.we{color:var(--accent2)}
@@ -822,7 +822,7 @@ function bigMonthHTML() {
     const show = es.slice(0, 4);
     cells += `<button class="bm-cell ${d.getMonth() !== m0.getMonth() ? 'out' : ''} ${same(d, t) ? 'today' : ''} ${same(d, S.sel) ? 'sel' : ''} ${d.getDay() % 6 === 0 ? 'we' : ''}" data-mday="${d.getTime()}">
       <span class="bm-n">${d.getDate()}</span>${S.data ? loadBar(d) : ''}
-      ${show.map(e => `<span class="bm-ev ${e.task ? 'task' : ''} ${e.done ? 'done' : ''}" style="--c:${esc(e.color)}">${esc(e.title)}</span>`).join('')}
+      ${show.map(e => `<span class="bm-ev ${e.task ? 'task' : ''} ${e.done ? 'done' : ''}" style="--c:${esc(e.color)}">${esc(innerWidth < 700 ? e.title.split(' — ')[0].split(' · ')[0] : e.title)}</span>`).join('')}
       ${es.length > 4 ? `<span class="bm-more">+${es.length - 4}</span>` : ''}
     </button>`;
   }
