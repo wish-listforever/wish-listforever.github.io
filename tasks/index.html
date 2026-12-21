@@ -275,6 +275,7 @@ h2.sec .seg button.on{background:var(--card);color:var(--fg)}
 .bm-cell .lbar{margin:1px 2px 2px;height:3px}
 .bm-ev{font-size:10.5px;font-weight:800;line-height:1.2;padding:1px 3px;border-radius:4px;background:color-mix(in srgb,var(--c) 26%,var(--card));overflow:hidden;border-left:2px solid var(--c);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere}
 .bm-ev.done{opacity:.45;text-decoration:line-through}
+.past-tog{align-self:flex-start;background:none;border:0;color:var(--muted);font:inherit;font-size:13px;font-weight:800;padding:2px 4px;cursor:pointer}
 .bm-more{font-size:9.5px;font-weight:900;color:var(--muted);padding-left:3px}
 @media (min-width:700px){.bm-cell{min-height:150px;padding:7px;gap:3px}.bm-ev{font-size:12.5px;padding:3px 6px}.bm-n{font-size:17px}}
 .legend{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;margin-top:10px;font-size:12px;font-weight:800;color:var(--muted)}
@@ -663,7 +664,10 @@ function dayList(day, compact) {
   const isToday = same(day, new Date());
   let nowPlaced = !isToday;
   const now = Date.now();
+  const past = isToday && !compact ? timed.filter(e => e.end <= now && !(e.task && !e.done)) : [];
+  if (past.length) h += `<button class="past-tog" data-past>${S.showPast ? 'Скрыть прошедшие' : 'Прошедшие · ' + past.length}</button>`;
   for (const e of timed) {
+    if (past.includes(e) && !S.showPast) continue;
     if (!nowPlaced && e.start > now) { h += `<div class="nowline">Сейчас ${hm(now)}</div>`; nowPlaced = true; }
     h += itemHTML(e, compact);
   }
@@ -1377,6 +1381,7 @@ app.addEventListener('click', e => {
   if (ds.mshift) { const c = S.monthCursor || S.sel; S.monthCursor = new Date(c.getFullYear(), c.getMonth() + (+ds.mshift), 1); render(); return load(); }
   if ('today' in ds) { S.sel = sod(new Date()); S.monthCursor = null; render(); return load(); }
   if (ds.wmode) { prefs.wmode = ds.wmode; savePrefs(); return render(); }
+  if (ds.past !== undefined) { S.showPast = !S.showPast; return render(); }
   if (ds.filter) { prefs.filter = ds.filter; savePrefs(); return render(); }
   if ('toggleSched' in ds) { prefs.schedule = !prefs.schedule; savePrefs(); return render(); }
   if ('inboxClear' in ds) return (async () => { for (const x of S.data.inbox.filter(i => i.done)) S.data.inbox = await api('inboxRemove', { id: x.id }); render(); })().catch(err => toast('Ошибка: ' + err.message));
