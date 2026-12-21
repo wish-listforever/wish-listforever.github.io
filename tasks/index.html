@@ -262,18 +262,19 @@ h2.sec .seg button.on{background:var(--card);color:var(--fg)}
 .wg-now:before{content:"";position:absolute;left:-4px;top:-4px;width:10px;height:10px;border-radius:50%;background:var(--now)}
 @media (min-width:700px){.wg-ev{font-size:12px}.wg-pill{font-size:11.5px}}
 /* большой месяц */
-.bmp{padding:12px 8px}
-.bm{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}
+.bmp{padding:12px 3px}
+@media (max-width:699px){.bmp{margin-left:-10px;margin-right:-10px;border-radius:18px}}
+.bm{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px}
 .bm-wd{text-align:center;font-size:11px;font-weight:900;color:var(--muted);text-transform:uppercase;padding-bottom:4px}
 .bm-wd.we{color:var(--accent2)}
-.bm-cell{min-height:120px;border-radius:10px;background:var(--soft);display:flex;flex-direction:column;align-items:stretch;padding:4px 3px;gap:2px;text-align:left;overflow:hidden;border:1.5px solid transparent}
+.bm-cell{min-height:128px;border-radius:10px;background:var(--soft);display:flex;flex-direction:column;align-items:stretch;padding:4px 2px;gap:3px;text-align:left;overflow:hidden;border:1.5px solid transparent}
 .bm-cell.out{opacity:.38}
 .bm-cell.sel{border-color:var(--accent)}
 .bm-n{font-size:15px;font-weight:900;padding-left:2px}
 .bm-cell.we .bm-n{color:var(--accent2)}
 .bm-cell.today .bm-n{background:var(--accent2);color:#fff;border-radius:999px;align-self:flex-start;padding:0 6px}
 .bm-cell .lbar{margin:1px 2px 2px;height:3px}
-.bm-ev{font-size:10.5px;font-weight:800;line-height:1.2;padding:1px 3px;border-radius:4px;background:color-mix(in srgb,var(--c) 26%,var(--card));overflow:hidden;border-left:2px solid var(--c);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere}
+.bm-ev{font-size:10.5px;font-weight:800;line-height:1.2;padding:1px 3px;border-radius:4px;background:color-mix(in srgb,var(--c) 26%,var(--card));overflow:hidden;border-left:2px solid var(--c);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow-wrap:break-word;hyphens:auto}
 .bm-ev.done{opacity:.45;text-decoration:line-through}
 .past-tog{align-self:flex-start;background:none;border:0;color:var(--muted);font:inherit;font-size:13px;font-weight:800;padding:2px 4px;cursor:pointer}
 .bm-more{font-size:9.5px;font-weight:900;color:var(--muted);padding-left:3px}
