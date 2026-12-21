@@ -410,6 +410,7 @@ let cfg = null;
 try { cfg = JSON.parse(localStorage.getItem(LS.cfg) || 'null'); } catch (e) {}
 const hashCfg = readHashCfg();
 if (hashCfg) { cfg = hashCfg; localStorage.setItem(LS.cfg, JSON.stringify(cfg)); }
+const FRESH_CFG = !!hashCfg;
 const prefs = Object.assign({ schedule: true, filter: 'all', view: 'day' }, JSON.parse(localStorage.getItem(LS.prefs) || '{}'));
 const savePrefs = () => localStorage.setItem(LS.prefs, JSON.stringify(prefs));
 
@@ -428,12 +429,53 @@ try { const c = JSON.parse(localStorage.getItem(LS.cache) || 'null'); if (c && c
 /* ================= API ================= */
 async function api(action, data = {}) {
   if (DEMO) return demoApi(action, data);
+  if (cfg.t === 'sb') return sbApi(action, data);
   const q = JSON.stringify(Object.assign({}, data, { action, key: cfg.k }));
   const r = await fetch(cfg.u + '?q=' + encodeURIComponent(q), { redirect: 'follow', cache: 'no-store' });
   if (!r.ok) throw new Error('Сервер ответил ' + r.status);
   const j = await r.json();
   if (!j.ok) throw new Error(j.error === 'auth' ? 'Неверный ключ доступа' : j.error);
   return j.data;
+}
+async function sbApi(action, data) {
+  const r = await fetch(cfg.u + '/rest/v1/rpc/md_api', {
+    method: 'POST', cache: 'no-store',
+    headers: { 'Content-Type': 'application/json', apikey: cfg.a, Authorization: 'Bearer ' + cfg.a },
+    body: JSON.stringify({ k: cfg.k, a: action, p: data })
+  });
+  if (!r.ok) throw new Error('Сервер ответил ' + r.status);
+  const j = await r.json();
+  if (!j.ok) throw new Error(j.error === 'auth' ? 'Неверный ключ доступа' : j.error);
+  if (action !== 'list') return j.data;
+  const d = j.data, cs = d.cats || [];
+  const doneSet = new Set((d.done || []).map(x => x.id + '|' + x.day));
+  const events = (d.schedule || []).map(e => Object.assign({ task: false, cat: '', rep: 'none', remind: [], done: false }, e));
+  const from = data.from, to = data.to;
+  for (const t of d.tasks || []) {
+    const c = cs.find(x => x.id === t.cat) || cs[cs.length - 1] || { color: '#a393bf' };
+    const base = new Date(t.date + 'T' + (t.time || '00:00'));
+    const spanDays = t.end_date && !t.time ? Math.round((new Date(t.end_date + 'T00:00') - new Date(t.date + 'T00:00')) / DAY) + 1 : 1;
+    const occ = [];
+    if (t.repeat === 'none') occ.push(base);
+    else {
+      let d0 = new Date(base); let guard = 0;
+      while (d0.getTime() <= to && guard++ < 800) {
+        const wd = d0.getDay();
+        if (d0.getTime() >= from - DAY && !(t.repeat === 'weekdays' && (wd === 0 || wd === 6))) occ.push(new Date(d0));
+        if (t.repeat === 'daily' || t.repeat === 'weekdays') d0.setDate(d0.getDate() + 1);
+        else if (t.repeat === 'weekly') d0.setDate(d0.getDate() + 7);
+        else if (t.repeat === 'monthly') d0.setMonth(d0.getMonth() + 1);
+        else break;
+      }
+    }
+    for (const st of occ) {
+      const end = t.time ? st.getTime() + (t.dur || 60) * 60000 : addDays(st, spanDays).getTime();
+      if (end < from || st.getTime() > to) continue;
+      events.push({ id: t.id, cal: 'tasks', title: t.title, start: st.getTime(), end, allDay: !t.time, loc: '', notes: t.notes || '', color: c.color, task: true, cat: t.cat, rec: t.repeat !== 'none', rep: t.repeat, remind: t.remind || [], done: doneSet.has(t.id + '|' + ymd(st)) });
+    }
+  }
+  events.sort((a, b) => (a.allDay === b.allDay ? a.start - b.start : (a.allDay ? -1 : 1)));
+  return { events, inbox: d.inbox || [], cats: cs, synced: d.synced };
 }
 
 function wantedRange() {
@@ -758,6 +800,19 @@ function bigMonthHTML() {
     <div class="legend">${LOADT.slice(1).map((x, i) => `<span><i style="background:${LOADC[i + 1]}"></i>${x}</span>`).join('')}</div>`;
 }
 
+async function importLocal() {
+  // задачи, добавленные до подключения, переносим на сервер
+  let db = null; try { db = JSON.parse(localStorage.getItem('md.demo') || 'null'); } catch (e) {}
+  if (!db || !cfg) return;
+  try {
+    for (const e of (db.events || []).filter(x => x.task)) {
+      const st = new Date(e.start);
+      await api('create', { title: e.title, notes: e.notes || '', cat: e.cat, date: ymd(st), time: e.allDay ? '' : hm(e.start), dur: Math.max(5, Math.round((e.end - e.start) / 60000)), remind: e.remind || [], repeat: e.rep && e.rep !== 'yes' ? e.rep : 'none' });
+    }
+    for (const x of (db.inbox || [])) await api('inboxAdd', { title: x.title, cat: x.cat, notes: x.notes || '' });
+    localStorage.removeItem('md.demo');
+  } catch (e) {}
+}
 /* ================= setup screen ================= */
 function renderSetup(err) {
   app.innerHTML = `<div class="setup"><div class="card">
@@ -777,6 +832,7 @@ function renderSetup(err) {
     cfg = c;
     try { await api('ping'); } catch (e) { cfg = null; return renderSetup('Не удалось подключиться: ' + e.message); }
     localStorage.setItem(LS.cfg, JSON.stringify(cfg));
+    await importLocal();
     toast('Подключено! 🎉'); render(); load(true);
   };
   $('#codeBtn').onclick = () => go($('#codeInput').value);
@@ -951,7 +1007,7 @@ function openSettings() {
       <div class="hint">Напоминания приходят от Google Календаря: включи уведомления в приложении Google Календарь (или в «Календаре» iPhone, если он синхронизирован с Google).</div></div>
     </div>
     <div class="field"><span class="flabel">Подключение</span>
-      <div class="howto">${DEMO ? 'Пока задачи хранятся только на этом устройстве. После подключения Google Календаря появится твоё расписание.' : 'Подключено к Google Календарю ✓<br>Задачи лежат в календаре «Мои задачи».'}</div>
+      <div class="howto">${DEMO ? 'Пока задачи хранятся только на этом устройстве. После подключения Google Календаря появится твоё расписание.' : (cfg && cfg.t === 'sb' ? 'Подключено ✓ Задачи синхронизируются между твоими устройствами. Расписание «ОДИССЕИ» обновлено: ' + (S.data && S.data.synced ? fmt(new Date(S.data.synced), { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }) : '—') : 'Подключено к Google Календарю ✓<br>Задачи лежат в календаре «Мои задачи».')}</div>
       ${DEMO ? '' : '<div class="btns"><button class="btn danger" style="flex:1" data-logout>Отключить на этом устройстве</button></div>'}
     </div>`;
   openSheet('', root => {
@@ -1397,7 +1453,7 @@ function demoApi(action, p) {
 
 /* ================= start ================= */
 render();
-if (cfg || DEMO) load(true);
+if (!DEMO && cfg && FRESH_CFG && localStorage.getItem('md.demo')) importLocal().then(() => load(true)); else if (cfg || DEMO) load(true);
 if ('serviceWorker' in navigator && !DEMO) navigator.serviceWorker.register('sw.js').catch(() => {});
 })();
 </script>
