@@ -278,6 +278,10 @@ h2.sec .seg button.on{background:var(--card);color:var(--fg)}
 .bm-ev.done{opacity:.45;text-decoration:line-through}
 .past-tog{align-self:flex-start;background:none;border:0;color:var(--muted);font:inherit;font-size:13px;font-weight:800;padding:2px 4px;cursor:pointer}
 .dsl .list{margin-top:6px}
+.wrap.wide{max-width:1500px}
+.layout.mlay{grid-template-columns:1fr}
+.layout.mlay .aside{display:none}
+@media (min-width:700px){.mlay .bm-cell{min-height:170px;padding:8px;gap:4px}.mlay .bm-ev{font-size:14px;padding:4px 7px;-webkit-line-clamp:2;border-left-width:3px;border-radius:6px}.mlay .bm-n{font-size:18px}.mlay .bm{gap:4px}.mlay .bm-more{font-size:13px}.mlay .bm-wd{font-size:13px}}
 .bm-more{font-size:9.5px;font-weight:900;color:var(--muted);padding-left:3px}
 @media (min-width:700px){.bm-cell{min-height:150px;padding:7px;gap:3px}.bm-ev{font-size:12.5px;padding:3px 6px}.bm-n{font-size:17px}}
 .legend{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;margin-top:10px;font-size:12px;font-weight:800;color:var(--muted)}
@@ -559,7 +563,7 @@ function render() {
   const now = new Date();
   const h = now.getHours();
   app.innerHTML = `
-  <header class="top wrap">
+  <header class="top wrap ${S.view === 'month' ? 'wide' : ''}">
     <div class="top-row">
       <div class="hello">${fmt(now, { day: 'numeric', month: 'long' })}<small>${cap(fmt(now, { weekday: 'long' }))}</small></div>
       <div class="top-actions">
@@ -569,8 +573,8 @@ function render() {
     </div>
     ${S.view !== 'month' ? progressCard() : ''}
   </header>
-  <main class="wrap">
-    <div class="layout">
+  <main class="wrap ${S.view === 'month' ? 'wide' : ''}">
+    <div class="layout ${S.view === 'month' ? 'mlay' : ''}">
       <aside class="aside">
         <div class="panel">${monthHTML(true)}</div>
         <div class="panel">${inboxMini()}</div>
