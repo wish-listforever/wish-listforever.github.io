@@ -299,6 +299,9 @@ h2.sec .seg button.on{background:var(--card);color:var(--fg)}
 .ios-pills{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
 .ios-pill{position:relative;background:var(--soft);border-radius:999px;padding:8px 13px;font-weight:800;font-size:15px;white-space:nowrap;font-variant-numeric:tabular-nums}
 .ios-pill input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer;font-size:16px}
+.ios-pill-in{background:var(--soft);border:none;border-radius:999px;padding:8px 12px;font:inherit;font-weight:800;font-size:15px;color:var(--fg);min-height:38px;font-variant-numeric:tabular-nums;-webkit-appearance:none;appearance:none;cursor:pointer}
+.ios-pill-in::-webkit-calendar-picker-indicator{opacity:.5;cursor:pointer}
+.ios-pill-in::-webkit-date-and-time-value{text-align:center}
 .ios-val{position:relative;color:var(--muted);font-weight:700;display:flex;align-items:center;gap:6px}
 .ios-val .sw{width:10px;height:10px;border-radius:50%}
 .ios-val select{position:absolute;inset:-12px;opacity:0;width:calc(100% + 24px);cursor:pointer;font-size:16px}
@@ -905,11 +908,11 @@ function taskForm(init) {
     <div class="ios-group">
       <label class="ios-row"><span>Весь день</span><input type="checkbox" class="ios-sw" id="fAll" ${st.allDay ? 'checked' : ''}></label>
       <div class="ios-row"><span>Начало</span><span class="ios-pills">
-        <label class="ios-pill">${dt(st.date)}<input type="date" id="fDate" value="${st.date}"></label>
-        ${st.allDay ? '' : `<label class="ios-pill">${st.time}<input type="time" id="fTime" value="${st.time}"></label>`}</span></div>
+        <input type="date" class="ios-pill-in" id="fDate" value="${st.date}" aria-label="Дата начала">
+        ${st.allDay ? '' : `<input type="time" class="ios-pill-in" id="fTime" value="${st.time}" aria-label="Время начала">`}</span></div>
       <div class="ios-row"><span>Конец</span><span class="ios-pills">
-        <label class="ios-pill">${dt(st.endDate)}<input type="date" id="fEndDate" value="${st.endDate}"></label>
-        ${st.allDay ? '' : `<label class="ios-pill">${st.endTime}<input type="time" id="fEndTime" value="${st.endTime}"></label>`}</span></div>
+        <input type="date" class="ios-pill-in" id="fEndDate" value="${st.endDate}" aria-label="Дата конца">
+        ${st.allDay ? '' : `<input type="time" class="ios-pill-in" id="fEndTime" value="${st.endTime}" aria-label="Время конца">`}</span></div>
     </div>
     <div class="ios-group">
       <label class="ios-row"><span>Раздел</span><span class="ios-val"><i class="sw" style="background:${esc(catOf(st.cat).color)}"></i>${esc(catOf(st.cat).emoji)} ${esc(catOf(st.cat).name)} ›<select id="fCat">${cats().map(c => `<option value="${esc(c.id)}" ${c.id === st.cat ? 'selected' : ''}>${esc(c.emoji)} ${esc(c.name)}</option>`).join('')}</select></span></label>
@@ -920,7 +923,7 @@ function taskForm(init) {
     ${init.rec ? '<div class="hint" style="margin:-8px 6px 14px">Изменения применятся ко всей серии повторов.</div>' : ''}
     ${isEdit ? `<div class="ios-group"><button class="ios-row ios-del" data-del>${init.rec ? 'Удалить всю серию' : 'Удалить задачу'}</button></div>` : ''}`;
   const mount = root => {
-    const sync = () => { st.title = $('#fTitle', root).value; st.notes = $('#fNotes', root).value; };
+    const sync = () => { st.title = $('#fTitle', root).value; st.notes = $('#fNotes', root).value; const v = id => { const el = $(id, root); return el && el.value; }; st.date = v('#fDate') || st.date; st.endDate = v('#fEndDate') || st.endDate; if (!st.allDay) { st.time = v('#fTime') || st.time; st.endTime = v('#fEndTime') || st.endTime; } if (st.endDate < st.date) st.endDate = st.date; };
     const re = () => { sync(); const sc = root.scrollTop; root.innerHTML = '<div class="grab"></div>' + html(); root.scrollTop = sc; bind(); };
     const dur = () => Math.round((new Date(st.endDate + 'T' + st.endTime) - new Date(st.date + 'T' + st.time)) / 60000);
     const bind = () => {
@@ -930,10 +933,12 @@ function taskForm(init) {
       $('#fTitle', root).oninput = e => { st.title = e.target.value; q('[data-save]').classList.toggle('ready', !!st.title.trim()); };
       $('#fTitle', root).onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); q('[data-save]').click(); } };
       $('#fAll', root).onchange = e => { st.allDay = e.target.checked; st.remind = st.allDay ? 180 : 10; re(); };
-      $('#fDate', root).onchange = e => { if (!e.target.value) return; const d = dur(); st.date = e.target.value; const en = new Date(new Date(st.date + 'T' + st.time).getTime() + Math.max(0, d) * 60000); st.endDate = ymd(en); if (!st.allDay) st.endTime = hm(en); re(); };
-      $('#fEndDate', root).onchange = e => { if (!e.target.value) return; st.endDate = e.target.value < st.date ? st.date : e.target.value; re(); };
-      const ft = $('#fTime', root); if (ft) ft.onchange = () => { if (!ft.value) return; const d = Math.max(15, dur()); st.time = ft.value; const en = new Date(new Date(st.date + 'T' + st.time).getTime() + d * 60000); st.endDate = ymd(en); st.endTime = hm(en); re(); };
-      const fe = $('#fEndTime', root); if (fe) fe.onchange = () => { if (!fe.value) return; st.endTime = fe.value; if (dur() <= 0) { const en = new Date(new Date(st.date + 'T' + st.time).getTime() + 30 * 60000); st.endDate = ymd(en); st.endTime = hm(en); } re(); };
+      let lastDur = st.allDay ? 0 : Math.max(5, dur());
+      const setEnd = () => { const f = $('#fDate', root).value, t = st.allDay ? '00:00' : ($('#fTime', root).value || st.time); if (!f) return; const en = new Date(new Date(f + 'T' + t).getTime() + (st.allDay ? Math.max(0, (new Date(st.endDate) - new Date(st.date)) ) / 60000 : lastDur) * 60000); $('#fEndDate', root).value = ymd(en); if (!st.allDay) $('#fEndTime', root).value = hm(en); };
+      $('#fDate', root).addEventListener('change', () => { setEnd(); sync(); });
+      const ft = $('#fTime', root); if (ft) ft.addEventListener('change', () => { if (ft.value) { setEnd(); sync(); } });
+      const fe = $('#fEndTime', root); if (fe) fe.addEventListener('change', () => { sync(); const d = dur(); if (d > 0) lastDur = d; });
+      $('#fEndDate', root).addEventListener('change', () => { sync(); const d = dur(); if (d > 0) lastDur = d; });
       $('#fCat', root).onchange = e => { st.cat = e.target.value; re(); };
       $('#fRep', root).onchange = e => { st.repeat = e.target.value; re(); };
       $('#fRem', root).onchange = e => { st.remind = +e.target.value; re(); };
