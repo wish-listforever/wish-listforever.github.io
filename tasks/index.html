@@ -562,7 +562,7 @@ function render() {
         <button class="round" id="setBtn" aria-label="Настройки">${ICON.gear}</button>
       </div>
     </div>
-    ${progressCard()}
+    ${S.view !== 'month' ? progressCard() : ''}
   </header>
   <main class="wrap">
     <div class="layout">
