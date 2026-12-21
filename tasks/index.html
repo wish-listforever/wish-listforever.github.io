@@ -286,7 +286,7 @@ h2.sec .seg button.on{background:var(--card);color:var(--fg)}
 .mlay .month-h{display:none}
 .mtitle{font-size:28px}
 .top-actions .round[data-mshift]{font-size:24px;font-weight:900;color:var(--fg);line-height:1}
-.bm-ev i{font-style:normal;font-weight:700;opacity:.85}
+.bm-ev i{font-style:normal;font-weight:600;opacity:.75;font-size:.72em;margin-right:2px}
 @media (max-width:699px){
   .mlay .bmp{margin:4px -16px 0;padding:0;border-radius:0;border:0;box-shadow:none;background:transparent}
   .mlay .bm{gap:0;border-top:1px solid var(--line)}
@@ -303,7 +303,7 @@ h2.sec .seg button.on{background:var(--card);color:var(--fg)}
   .mlay .bm-ev{display:block;white-space:nowrap;overflow:hidden;text-overflow:clip;-webkit-line-clamp:unset;background:var(--c);color:#fff;border:0;border-radius:3px;font-size:10.5px;font-weight:800;line-height:1.35;padding:1px 3px;margin:0 1px}
   .mlay .bm-ev.done{opacity:.5}
   .mlay .bm-more{font-size:10.5px}
-  .mlay .bm-ev i{font-size:8.5px;opacity:.9}
+  .mlay .bm-ev i{display:block;font-size:7.5px;line-height:1.1;opacity:.8;margin:0}
   .mlay .bmp ~ *{display:none!important}
 }
 
@@ -847,7 +847,7 @@ function bigMonthHTML() {
     const show = es.slice(0, 4);
     cells += `<button class="bm-cell ${d.getMonth() !== m0.getMonth() ? 'out' : ''} ${same(d, t) ? 'today' : ''} ${same(d, S.sel) ? 'sel' : ''} ${d.getDay() % 6 === 0 ? 'we' : ''}" data-mday="${d.getTime()}">
       <span class="bm-n">${d.getDate()}</span>${S.data ? loadBar(d) : ''}
-      ${show.map(e => `<span class="bm-ev ${e.task ? 'task' : ''} ${e.done ? 'done' : ''}" style="--c:${esc(e.color)}">${!e.allDay ? `<i>${hm(e.start)}</i> ` : ''}${esc(innerWidth < 700 ? e.title.split(' — ')[0].split(' · ')[0] : e.title)}</span>`).join('')}
+      ${show.map(e => `<span class="bm-ev ${e.task ? 'task' : ''} ${e.done ? 'done' : ''}" style="--c:${esc(e.color)}">${!e.allDay ? `<i>${hm(e.start)}</i>` : ''}${esc(innerWidth < 700 ? e.title.split(' — ')[0].split(' · ')[0] : e.title)}</span>`).join('')}
       ${es.length > 4 ? `<span class="bm-more">+${es.length - 4}</span>` : ''}
     </button>`;
   }
