@@ -538,7 +538,7 @@ function eventsOn(day) {
   if (!S.data) return [];
   const a = sod(day).getTime(), b = addDays(day, 1).getTime();
   return S.data.events.filter(e => e.start < b && (e.end > a || (e.end === e.start && e.start >= a)))
-    .filter(e => e.task ? (prefs.filter === 'all' || e.cat === prefs.filter) : (prefs.schedule && prefs.filter === 'all'));
+    .filter(e => S.view === 'month' || (e.task ? (prefs.filter === 'all' || e.cat === prefs.filter) : (prefs.schedule && prefs.filter === 'all')));
 }
 function tasksOn(day) { return eventsOn(day).filter(e => e.task); }
 function overdue() {
@@ -573,7 +573,7 @@ function render() {
       <section>
         <div class="desk-tabs">${['day','week','month','inbox'].map(v => `<button data-view="${v}" class="${S.view === v ? 'on' : ''}">${{day:'День',week:'Неделя',month:'Месяц',inbox:'Без даты'}[v]}</button>`).join('')}</div>
         ${S.view !== 'inbox' && S.view !== 'month' ? stripHTML() : ''}
-        ${filtersHTML()}
+        ${S.view !== 'month' ? filtersHTML() : ''}
         <div id="main">${mainHTML()}</div>
       </section>
     </div>
