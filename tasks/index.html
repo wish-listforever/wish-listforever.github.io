@@ -280,6 +280,34 @@ h2.sec .seg button.on{background:var(--card);color:var(--fg)}
 .legend{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;margin-top:10px;font-size:12px;font-weight:800;color:var(--muted)}
 .legend i{display:inline-block;width:10px;height:4px;border-radius:3px;margin-right:4px;vertical-align:middle}
 
+
+/* ios-форма */
+.ios-top{display:flex;align-items:center;justify-content:space-between;margin:0 0 18px}
+.ios-top b{font-size:19px;font-weight:900}
+.ios-round{width:46px;height:46px;border-radius:50%;background:var(--card);border:1px solid var(--line);display:grid;place-items:center;color:var(--fg)}
+.ios-round svg{width:20px;height:20px}
+.ios-round.ok{background:var(--line);color:#fff}
+.ios-round.ok svg{width:22px;height:22px;opacity:1;transform:none}
+.ios-round.ok.ready{background:var(--accent)}
+.ios-round.busy{opacity:.6}
+.ios-group{background:var(--card);border-radius:20px;margin-bottom:18px;overflow:hidden;border:1px solid var(--line)}
+.ios-row{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:54px;padding:8px 16px;font-size:16.5px;font-weight:700;position:relative;width:100%;text-align:left}
+.ios-row+.ios-row{border-top:1px solid var(--line)}
+.ios-input{width:100%;border:none;background:transparent;font-size:17px;font-weight:700;padding:6px 0;resize:none;outline:none}
+.ios-input:focus-visible{outline:none}
+.ios-input::placeholder{color:var(--muted);opacity:.8}
+.ios-pills{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.ios-pill{position:relative;background:var(--soft);border-radius:999px;padding:8px 13px;font-weight:800;font-size:15px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.ios-pill input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer;font-size:16px}
+.ios-val{position:relative;color:var(--muted);font-weight:700;display:flex;align-items:center;gap:6px}
+.ios-val .sw{width:10px;height:10px;border-radius:50%}
+.ios-val select{position:absolute;inset:-12px;opacity:0;width:calc(100% + 24px);cursor:pointer;font-size:16px}
+.ios-sw{width:52px;height:32px;appearance:none;-webkit-appearance:none;background:var(--line);border-radius:99px;position:relative;transition:.2s;flex-shrink:0;cursor:pointer}
+.ios-sw:after{content:"";position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;background:#fff;transition:.2s;box-shadow:0 1px 3px rgba(0,0,0,.25)}
+.ios-sw:checked{background:var(--ok)}
+.ios-sw:checked:after{left:23px}
+.ios-del{justify-content:center;color:var(--danger);font-weight:800}
+
 /* voice */
 .fab-mic{position:fixed;right:max(24px,calc(env(safe-area-inset-right) + 6px));bottom:calc(160px + env(safe-area-inset-bottom));z-index:31;width:48px;height:48px;border-radius:16px;background:var(--card);color:var(--accent);border:1px solid var(--line);box-shadow:var(--shadow);display:grid;place-items:center}
 .fab-mic svg{width:24px;height:24px}
@@ -786,90 +814,90 @@ const REM_ALLDAY = [[180, 'Накануне в 21:00'], [900, 'Накануне 
 const REPEATS = [['none', 'Не повторять'], ['daily', 'Каждый день'], ['weekdays', 'По будням'], ['weekly', 'Каждую неделю'], ['monthly', 'Каждый месяц']];
 const DURS = [[15, '15 мин'], [30, '30 мин'], [60, '1 час'], [120, '2 часа']];
 
+const REM_T = [[-1, 'Нет'], [0, 'В момент начала'], [5, 'За 5 минут'], [10, 'За 10 минут'], [15, 'За 15 минут'], [30, 'За 30 минут'], [60, 'За 1 час'], [120, 'За 2 часа'], [1440, 'За 1 день'], [2880, 'За 2 дня']];
+const REM_A = [[-1, 'Нет'], [180, 'Накануне в 21:00'], [900, 'Накануне в 9:00'], [2340, 'За 2 дня в 9:00']];
+const REP_L = [['none', 'Никогда'], ['daily', 'Каждый день'], ['weekdays', 'По будням'], ['weekly', 'Каждую неделю'], ['monthly', 'Каждый месяц']];
+const toMin = t => { const [h, m] = t.split(':').map(Number); return h * 60 + m; };
+const fromMin = m => pad(Math.floor(((m % 1440) + 1440) % 1440 / 60)) + ':' + pad(((m % 60) + 60) % 60);
+
 function taskForm(init) {
   const isEdit = !!init.id;
+  const now = new Date();
+  const selIsToday = same(S.sel, now);
+  const defStart = selIsToday ? fromMin(Math.min(23 * 60, (now.getHours() + 1) * 60)) : '09:00';
   const st = {
-    title: init.title || '', notes: init.notes || '', cat: init.cat || (prefs.filter !== 'all' ? prefs.filter : (cats()[0] || {}).id),
-    date: init.date || ymd(S.sel), time: init.time ?? '', dur: init.dur || 30, remind: init.remind || null, repeat: init.repeat || 'none',
-    undated: !!init.undated,
+    title: init.title || '', notes: init.notes || '',
+    cat: init.cat || (prefs.filter !== 'all' ? prefs.filter : (cats()[0] || {}).id),
+    allDay: init.time === '' ,
+    date: init.date || ymd(S.sel), time: init.time || defStart,
+    endDate: init.endDate || init.date || ymd(S.sel), endTime: null,
+    remind: init.remind && init.remind.length ? init.remind[0] : (init.time === '' ? 180 : 10),
+    repeat: init.repeat || 'none',
   };
-  if (st.remind == null) st.remind = st.time ? [10] : [180];
-  const t0 = sod(new Date());
+  if (init.id && init.remind && !init.remind.length) st.remind = -1;
+  const dur0 = init.dur || 60;
+  { const s = new Date(st.date + 'T' + st.time); const e = new Date(s.getTime() + dur0 * 60000); st.endDate = ymd(e); st.endTime = hm(e); }
+  if (init.time === '' && init.endDate) st.endDate = init.endDate;
+  const dt = (d) => { const x = new Date(d + 'T00:00'); return `${pad(x.getDate())}.${pad(x.getMonth() + 1)}.${x.getFullYear()} (${WD[(x.getDay() + 6) % 7]})`; };
   const html = () => `
-    <h3>${isEdit ? 'Задача' : (init.fromInbox ? 'Запланировать' : 'Новая задача')}<button data-close>Закрыть</button></h3>
-    <input class="big-input" id="fTitle" placeholder="Что нужно сделать?" value="${esc(st.title)}" autocomplete="off" enterkeyhint="done">
-    <div class="field"><span class="flabel">Когда</span>
-      <div class="wrapchips">
-        <button class="chip ${!st.undated && st.date === ymd(t0) ? 'on' : ''}" data-date="${ymd(t0)}">Сегодня</button>
-        <button class="chip ${!st.undated && st.date === ymd(addDays(t0, 1)) ? 'on' : ''}" data-date="${ymd(addDays(t0, 1))}">Завтра</button>
-        <button class="chip ${!st.undated && st.date === ymd(addDays(t0, 2)) ? 'on' : ''}" data-date="${ymd(addDays(t0, 2))}">${cap(fmt(addDays(t0, 2), { weekday: 'short' }))}, ${addDays(t0, 2).getDate()}</button>
-        <input type="date" class="inp" id="fDate" value="${st.date}" aria-label="Дата" ${st.undated ? 'style="opacity:.5"' : ''}>
-        ${isEdit || init.fromInbox ? '' : `<button class="chip ${st.undated ? 'on' : ''}" data-undated>Без даты</button>`}
-      </div>
+    <div class="ios-top">
+      <button class="ios-round" data-close aria-label="Закрыть"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      <b>${isEdit ? 'Задача' : 'Новая задача'}</b>
+      <button class="ios-round ok ${st.title.trim() ? 'ready' : ''}" data-save aria-label="Сохранить">${ICON.check}</button>
     </div>
-    ${st.undated ? '' : `
-    <div class="field"><span class="flabel">Время</span>
-      <div class="row2">
-        <input type="time" class="inp" id="fTime" value="${st.time}" aria-label="Время" ${!st.time ? 'style="opacity:.55"' : ''}>
-        <button class="chip ${!st.time ? 'on' : ''}" data-allday>Весь день</button>
-        ${st.time ? DURS.map(([m, l]) => `<button class="chip ${st.dur == m ? 'on' : ''}" data-dur="${m}">${l}</button>`).join('') : ''}
-      </div>
+    <div class="ios-group"><div class="ios-row"><input id="fTitle" class="ios-input" placeholder="Название" value="${esc(st.title)}" autocomplete="off" enterkeyhint="done"></div></div>
+    <div class="ios-group">
+      <label class="ios-row"><span>Весь день</span><input type="checkbox" class="ios-sw" id="fAll" ${st.allDay ? 'checked' : ''}></label>
+      <div class="ios-row"><span>Начало</span><span class="ios-pills">
+        <label class="ios-pill">${dt(st.date)}<input type="date" id="fDate" value="${st.date}"></label>
+        ${st.allDay ? '' : `<label class="ios-pill">${st.time}<input type="time" id="fTime" value="${st.time}"></label>`}</span></div>
+      <div class="ios-row"><span>Конец</span><span class="ios-pills">
+        <label class="ios-pill">${dt(st.endDate)}<input type="date" id="fEndDate" value="${st.endDate}"></label>
+        ${st.allDay ? '' : `<label class="ios-pill">${st.endTime}<input type="time" id="fEndTime" value="${st.endTime}"></label>`}</span></div>
     </div>
-    <div class="field"><span class="flabel">🔔 Напомнить</span>
-      <div class="wrapchips">${(st.time ? REM_TIMED : REM_ALLDAY).map(([m, l]) => `<button class="chip ${st.remind.includes(m) ? 'on' : ''}" data-rem="${m}">${l}</button>`).join('')}</div>
-    </div>`}
-    <div class="field"><span class="flabel">Раздел</span>
-      <div class="wrapchips">${cats().map(c => `<button class="chip ${st.cat === c.id ? 'c-on' : ''}" style="${st.cat === c.id ? `background:${esc(c.color)}` : ''}" data-cat="${esc(c.id)}">${esc(c.emoji)} ${esc(c.name)}</button>`).join('')}</div>
+    <div class="ios-group">
+      <label class="ios-row"><span>Раздел</span><span class="ios-val"><i class="sw" style="background:${esc(catOf(st.cat).color)}"></i>${esc(catOf(st.cat).emoji)} ${esc(catOf(st.cat).name)} ›<select id="fCat">${cats().map(c => `<option value="${esc(c.id)}" ${c.id === st.cat ? 'selected' : ''}>${esc(c.emoji)} ${esc(c.name)}</option>`).join('')}</select></span></label>
+      <label class="ios-row"><span>Повторять</span><span class="ios-val">${REP_L.find(r => r[0] === st.repeat)[1]} ›<select id="fRep">${REP_L.map(([v, l]) => `<option value="${v}" ${v === st.repeat ? 'selected' : ''}>${l}</option>`).join('')}</select></span></label>
+      <label class="ios-row"><span>Уведомление</span><span class="ios-val">${((st.allDay ? REM_A : REM_T).find(r => r[0] === st.remind) || [0, 'Нет'])[1]} ›<select id="fRem">${(st.allDay ? REM_A : REM_T).map(([v, l]) => `<option value="${v}" ${v === st.remind ? 'selected' : ''}>${l}</option>`).join('')}</select></span></label>
     </div>
-    ${st.undated ? '' : `<div class="field"><span class="flabel">🔁 Повтор</span>
-      <div class="wrapchips">${REPEATS.map(([v, l]) => `<button class="chip ${st.repeat === v ? 'on' : ''}" data-rep="${v}">${l}</button>`).join('')}</div>
-      ${init.rec ? '<div class="hint">Изменения применятся ко всей серии повторов.</div>' : ''}
-    </div>`}
-    <div class="field"><span class="flabel">Заметка</span><textarea class="inp" id="fNotes" placeholder="Подробности, ссылки…">${esc(st.notes)}</textarea></div>
-    <div class="btns">
-      ${isEdit ? `<button class="btn danger" data-del>Удалить</button>` : ''}
-      <button class="btn primary" data-save>${isEdit ? 'Сохранить' : 'Добавить'}</button>
-    </div>`;
-  const sync = root => { st.title = $('#fTitle', root).value; st.notes = $('#fNotes', root).value; const ti = $('#fTime', root); if (ti && ti.value) st.time = ti.value; };
+    <div class="ios-group"><div class="ios-row"><textarea id="fNotes" class="ios-input" rows="3" placeholder="Примечания">${esc(st.notes)}</textarea></div></div>
+    ${init.rec ? '<div class="hint" style="margin:-8px 6px 14px">Изменения применятся ко всей серии повторов.</div>' : ''}
+    ${isEdit ? `<div class="ios-group"><button class="ios-row ios-del" data-del>${init.rec ? 'Удалить всю серию' : 'Удалить задачу'}</button></div>` : ''}`;
   const mount = root => {
-    const re = () => { sync(root); const scroll = root.scrollTop; root.innerHTML = '<div class="grab"></div>' + html(); root.scrollTop = scroll; bind(); };
+    const sync = () => { st.title = $('#fTitle', root).value; st.notes = $('#fNotes', root).value; };
+    const re = () => { sync(); const sc = root.scrollTop; root.innerHTML = '<div class="grab"></div>' + html(); root.scrollTop = sc; bind(); };
+    const dur = () => Math.round((new Date(st.endDate + 'T' + st.endTime) - new Date(st.date + 'T' + st.time)) / 60000);
     const bind = () => {
+      const q = s => root.querySelector(s);
       if (!isEdit && !st.title) setTimeout(() => $('#fTitle', root)?.focus(), 280);
-      root.querySelector('[data-close]').onclick = () => closeSheet();
-      root.querySelectorAll('[data-date]').forEach(b => b.onclick = () => { st.date = b.dataset.date; st.undated = false; re(); });
-      $('#fDate', root).onchange = e => { if (e.target.value) { st.date = e.target.value; st.undated = false; re(); } };
-      root.querySelector('[data-undated]') && (root.querySelector('[data-undated]').onclick = () => { st.undated = !st.undated; re(); });
-      const ti = $('#fTime', root);
-      if (ti) ti.onchange = () => { const had = !!st.time; st.time = ti.value; if (!had && st.time) st.remind = [10]; re(); };
-      const ad = root.querySelector('[data-allday]');
-      if (ad) ad.onclick = () => { if (st.time) { st.time = ''; st.remind = [180]; } else { st.time = '09:00'; st.remind = [10]; } re(); };
-      root.querySelectorAll('[data-dur]').forEach(b => b.onclick = () => { st.dur = +b.dataset.dur; re(); });
-      root.querySelectorAll('[data-rem]').forEach(b => b.onclick = () => { const m = +b.dataset.rem; st.remind = st.remind.includes(m) ? st.remind.filter(x => x !== m) : [...st.remind, m]; re(); });
-      root.querySelectorAll('[data-cat]').forEach(b => b.onclick = () => { st.cat = b.dataset.cat; re(); });
-      root.querySelectorAll('[data-rep]').forEach(b => b.onclick = () => { st.repeat = b.dataset.rep; re(); });
-      $('#fTitle', root).onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); root.querySelector('[data-save]').click(); } };
-      root.querySelector('[data-save]').onclick = async ev => {
-        sync(root);
-        if (!st.title.trim()) { $('#fTitle', root).focus(); return toast('Напиши, что нужно сделать'); }
-        const btn = ev.currentTarget; btn.disabled = true; btn.textContent = 'Сохраняю…';
+      q('[data-close]').onclick = () => closeSheet();
+      $('#fTitle', root).oninput = e => { st.title = e.target.value; q('[data-save]').classList.toggle('ready', !!st.title.trim()); };
+      $('#fTitle', root).onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); q('[data-save]').click(); } };
+      $('#fAll', root).onchange = e => { st.allDay = e.target.checked; st.remind = st.allDay ? 180 : 10; re(); };
+      $('#fDate', root).onchange = e => { if (!e.target.value) return; const d = dur(); st.date = e.target.value; const en = new Date(new Date(st.date + 'T' + st.time).getTime() + Math.max(0, d) * 60000); st.endDate = ymd(en); if (!st.allDay) st.endTime = hm(en); re(); };
+      $('#fEndDate', root).onchange = e => { if (!e.target.value) return; st.endDate = e.target.value < st.date ? st.date : e.target.value; re(); };
+      const ft = $('#fTime', root); if (ft) ft.onchange = () => { if (!ft.value) return; const d = Math.max(15, dur()); st.time = ft.value; const en = new Date(new Date(st.date + 'T' + st.time).getTime() + d * 60000); st.endDate = ymd(en); st.endTime = hm(en); re(); };
+      const fe = $('#fEndTime', root); if (fe) fe.onchange = () => { if (!fe.value) return; st.endTime = fe.value; if (dur() <= 0) { const en = new Date(new Date(st.date + 'T' + st.time).getTime() + 30 * 60000); st.endDate = ymd(en); st.endTime = hm(en); } re(); };
+      $('#fCat', root).onchange = e => { st.cat = e.target.value; re(); };
+      $('#fRep', root).onchange = e => { st.repeat = e.target.value; re(); };
+      $('#fRem', root).onchange = e => { st.remind = +e.target.value; re(); };
+      q('[data-save]').onclick = async ev => {
+        sync();
+        if (!st.title.trim()) { $('#fTitle', root).focus(); return toast('Напиши название'); }
+        const btn = ev.currentTarget; if (btn.disabled) return; btn.disabled = true; btn.classList.add('busy');
+        const payload = { title: st.title, notes: st.notes, cat: st.cat, date: st.date, time: st.allDay ? '' : st.time, dur: st.allDay ? 0 : Math.max(5, dur()), endDate: st.allDay && st.endDate > st.date ? st.endDate : '', remind: st.remind >= 0 ? [st.remind] : [], repeat: st.repeat };
         try {
-          if (st.undated) {
-            const inbox = await api('inboxAdd', { title: st.title, cat: st.cat, notes: st.notes });
-            S.data.inbox = inbox; closeSheet(); toast('Записала в «Без даты» 🗒️'); render(); return;
-          }
-          const payload = { title: st.title, notes: st.notes, cat: st.cat, date: st.date, time: st.time, dur: st.dur, remind: st.remind, repeat: st.repeat };
-          if (isEdit) await api('update', Object.assign({ id: init.id }, payload));
-          else await api('create', payload);
-          if (init.fromInbox) { S.data.inbox = await api('inboxRemove', { id: init.fromInbox }); }
+          if (isEdit) await api('update', Object.assign({ id: init.id }, payload)); else await api('create', payload);
+          if (init.fromInbox) S.data.inbox = await api('inboxRemove', { id: init.fromInbox });
           closeSheet();
-          toast(isEdit ? 'Сохранено ✓' : (st.remind.length ? 'Добавлено, напомню 🔔' : 'Добавлено ✓'));
+          toast(isEdit ? 'Сохранено ✓' : (st.remind >= 0 ? 'Добавлено, напомню 🔔' : 'Добавлено ✓'));
           S.sel = sod(new Date(st.date + 'T00:00')); S.monthCursor = null;
           await load(true);
-        } catch (e) { btn.disabled = false; btn.textContent = isEdit ? 'Сохранить' : 'Добавить'; toast('Ошибка: ' + e.message); }
+        } catch (e) { btn.disabled = false; btn.classList.remove('busy'); toast('Ошибка: ' + e.message); }
       };
-      const del = root.querySelector('[data-del]');
+      const del = q('[data-del]');
       if (del) del.onclick = async () => {
-        if (del.dataset.sure !== '1') { del.dataset.sure = '1'; del.textContent = init.rec ? 'Удалить всю серию?' : 'Точно удалить?'; return; }
+        if (del.dataset.sure !== '1') { del.dataset.sure = '1'; del.textContent = 'Нажми ещё раз, чтобы удалить'; return; }
         del.disabled = true;
         try { await api('remove', { id: init.id }); S.data.events = S.data.events.filter(e => e.id !== init.id); closeSheet(); render(); toast('Удалено'); load(true); }
         catch (e) { del.disabled = false; toast('Ошибка: ' + e.message); }
@@ -884,7 +912,7 @@ function taskForm(init) {
 function openEvent(e) {
   if (e.task) {
     const d = new Date(e.start);
-    return taskForm({ id: e.id, title: e.title, notes: e.notes, cat: e.cat, date: ymd(d), time: e.allDay ? '' : hm(e.start), dur: Math.max(15, Math.round((e.end - e.start) / 60000)), remind: e.remind && e.remind.length ? e.remind : [], repeat: ['daily','weekdays','weekly','monthly'].includes(e.rep) ? e.rep : 'none', rec: e.rec });
+    return taskForm({ id: e.id, title: e.title, notes: e.notes, cat: e.cat, date: ymd(d), time: e.allDay ? '' : hm(e.start), dur: Math.max(15, Math.round((e.end - e.start) / 60000)), remind: e.remind && e.remind.length ? e.remind : [], repeat: ['daily','weekdays','weekly','monthly'].includes(e.rep) ? e.rep : 'none', rec: e.rec, endDate: e.allDay ? ymd(new Date(e.end - DAY)) : '' });
   }
   const d = new Date(e.start);
   const when = e.allDay ? `${cap(fmt(d, { weekday: 'long', day: 'numeric', month: 'long' }))}, весь день` : `${cap(fmt(d, { weekday: 'long', day: 'numeric', month: 'long' }))}, ${hm(e.start)}–${hm(e.end)}`;
@@ -923,7 +951,7 @@ function openSettings() {
       <div class="hint">Напоминания приходят от Google Календаря: включи уведомления в приложении Google Календарь (или в «Календаре» iPhone, если он синхронизирован с Google).</div></div>
     </div>
     <div class="field"><span class="flabel">Подключение</span>
-      <div class="howto">${DEMO ? 'Демо-режим, ничего не сохраняется.' : 'Подключено к Google Календарю ✓<br>Задачи лежат в календаре «Мои задачи».'}</div>
+      <div class="howto">${DEMO ? 'Пока задачи хранятся только на этом устройстве. После подключения Google Календаря появится твоё расписание.' : 'Подключено к Google Календарю ✓<br>Задачи лежат в календаре «Мои задачи».'}</div>
       ${DEMO ? '' : '<div class="btns"><button class="btn danger" style="flex:1" data-logout>Отключить на этом устройстве</button></div>'}
     </div>`;
   openSheet('', root => {
@@ -1281,7 +1309,7 @@ app.addEventListener('click', e => {
   if ('inboxClear' in ds) return (async () => { for (const x of S.data.inbox.filter(i => i.done)) S.data.inbox = await api('inboxRemove', { id: x.id }); render(); })().catch(err => toast('Ошибка: ' + err.message));
   if (ds.open) { const ev = findEvent(ds.open); return ev && openEvent(ev); }
   if (ds.inboxOpen) { const x = S.data.inbox.find(i => i.id === ds.inboxOpen); return x && openInbox(x); }
-  if (t.id === 'fab') return taskForm(S.view === 'inbox' ? { undated: true } : {});
+  if (t.id === 'fab') { if (S.view === 'inbox') { const i = $('#inboxInput'); i && i.focus(); return; } return taskForm({}); }
   if (t.id === 'fabMic') return openVoice();
   if (t.id === 'syncBtn') return load(true);
   if (t.id === 'setBtn') return openSettings();
@@ -1341,30 +1369,12 @@ function demoApi(action, p) {
       { id: 'study', name: 'Учёба', emoji: '📚', color: '#7b6cf6' }, { id: 'self', name: 'Для себя', emoji: '🌸', color: '#ef6c9c' },
       { id: 'home', name: 'Дом', emoji: '🏡', color: '#2fb39a' }, { id: 'sport', name: 'Спорт', emoji: '🥋', color: '#ff9b4a' },
       { id: 'errand', name: 'Дела', emoji: '🛍️', color: '#3ea6e0' }, { id: 'other', name: 'Разное', emoji: '✨', color: '#a393bf' }];
-    const evs = [
-      ev(0, 7, 30, 9, 0, 'Йога', '#7986cb', { loc: 'Спортзал' }),
-      ev(0, 10, 10, 11, 40, 'Лекция — Экономика', '#8e24aa', { loc: 'Ауд. 101' }),
-      ev(0, 11, 50, 13, 20, 'Семинар — Маркетинг', '#8e24aa', { loc: 'Ауд. 204' }),
-      ev(0, 14, 0, 15, 30, 'Английский', '#f4511e', { loc: 'Ауд. 305' }),
-      tk(0, 9, 30, 'Повторить конспект', 'study', { done: true }),
-      tk(0, 16, 0, 'Забрать посылку на Ozon', 'errand'),
-      tk(0, 21, 0, 'Маска для волос и ранний сон', 'self', { rec: true, rep: 'daily' }),
-      tk(0, 0, 0, 'Купить подарки к Новому году', 'errand', { allDay: true, start: t.getTime(), end: addDays(t, 1).getTime(), remind: [180] }),
-      tk(-1, 19, 0, 'Сдать эссе', 'study'),
-      ev(1, 10, 10, 11, 40, 'Экзамен', '#8e24aa', { loc: 'Ауд. 110' }),
-      tk(1, 12, 0, 'Позвонить маме', 'self'),
-      ev(2, 15, 0, 17, 30, 'Встреча клуба', '#9e69af'),
-      ev(3, 18, 0, 22, 0, 'Вечеринка', '#9e69af'),
-      tk(3, 10, 0, 'Уборка в комнате', 'home'),
-      ev(5, 10, 0, 15, 0, 'Поездка', '#7986cb'),
-    ];
+    const evs = [];
     evs.forEach(e => { if (e.task) e.color = cs.find(c => c.id === e.cat).color; });
-    demoDB = { events: evs, cats: cs, inbox: [
-      { id: 'i1', title: 'Записаться к стоматологу', cat: 'self', notes: '', done: false },
-      { id: 'i2', title: 'Разобрать фотки', cat: 'other', notes: '', done: false },
-      { id: 'i3', title: 'Прочитать «Атомные привычки»', cat: 'self', notes: '', done: true }] };
+    demoDB = JSON.parse(localStorage.getItem('md.demo') || 'null') || { events: evs, cats: cs, inbox: [] };
   }
   const D = demoDB;
+  setTimeout(() => { try { localStorage.setItem('md.demo', JSON.stringify(demoDB)); } catch (e) {} }, 300);
   return new Promise(res => setTimeout(() => {
     if (action === 'ping') return res({ pong: true });
     if (action === 'list') return res(JSON.parse(JSON.stringify(D)));
