@@ -550,11 +550,10 @@ function render() {
   if (!cfg && !DEMO) return renderSetup();
   const now = new Date();
   const h = now.getHours();
-  const hello = h < 5 ? 'Доброй ночи' : h < 12 ? 'Доброе утро' : h < 18 ? 'Добрый день' : 'Добрый вечер';
   app.innerHTML = `
   <header class="top wrap">
     <div class="top-row">
-      <div class="hello">${hello} ✨<small>${cap(fmt(now, { weekday: 'long', day: 'numeric', month: 'long' }))}</small></div>
+      <div class="hello">${fmt(now, { day: 'numeric', month: 'long' })}<small>${cap(fmt(now, { weekday: 'long' }))}</small></div>
       <div class="top-actions">
         <button class="round ${S.loading ? 'spin' : ''}" id="syncBtn" aria-label="Обновить">${ICON.sync}</button>
         <button class="round" id="setBtn" aria-label="Настройки">${ICON.gear}</button>
