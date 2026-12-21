@@ -412,6 +412,8 @@ function parseCode(text) {
 }
 let cfg = null;
 try { cfg = JSON.parse(localStorage.getItem(LS.cfg) || 'null'); } catch (e) {}
+const DEFAULT_CFG = { t: 'sb', u: 'https://xzoroyjvrvhmlxbuvoje.supabase.co', a: 'sb_publishable_XyN_uLiaUmDD46DkwZUYRQ_UP81mKWE', k: 'r3dq-bpwe-m6qy-8cxa' };
+if (!cfg && !DEMO) cfg = DEFAULT_CFG;
 const hashCfg = readHashCfg();
 if (hashCfg) { cfg = hashCfg; localStorage.setItem(LS.cfg, JSON.stringify(cfg)); }
 const FRESH_CFG = !!hashCfg;
@@ -1040,7 +1042,7 @@ function openSettings() {
         b.disabled = false;
       };
       const lo = root.querySelector('[data-logout]');
-      if (lo) lo.onclick = () => { if (lo.dataset.sure !== '1') { lo.dataset.sure = '1'; lo.textContent = 'Точно отключить?'; return; } localStorage.removeItem(LS.cfg); localStorage.removeItem(LS.cache); cfg = null; closeSheet(); history.replaceState(null, '', location.pathname); render(); };
+      if (lo) lo.onclick = () => { if (lo.dataset.sure !== '1') { lo.dataset.sure = '1'; lo.textContent = 'Точно отключить?'; return; } localStorage.removeItem(LS.cfg); localStorage.removeItem(LS.cache); cfg = DEFAULT_CFG; closeSheet(); history.replaceState(null, '', location.pathname); render(); };
     };
     re();
   });
