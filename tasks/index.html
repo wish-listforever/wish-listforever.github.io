@@ -277,6 +277,7 @@ h2.sec .seg button.on{background:var(--card);color:var(--fg)}
 .bm-ev{font-size:10.5px;font-weight:800;line-height:1.2;padding:1px 3px;border-radius:4px;background:color-mix(in srgb,var(--c) 26%,var(--card));overflow:hidden;border-left:2px solid var(--c);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow-wrap:break-word;hyphens:auto}
 .bm-ev.done{opacity:.45;text-decoration:line-through}
 .past-tog{align-self:flex-start;background:none;border:0;color:var(--muted);font:inherit;font-size:13px;font-weight:800;padding:2px 4px;cursor:pointer}
+.dsl .list{margin-top:6px}
 .bm-more{font-size:9.5px;font-weight:900;color:var(--muted);padding-left:3px}
 @media (min-width:700px){.bm-cell{min-height:150px;padding:7px;gap:3px}.bm-ev{font-size:12.5px;padding:3px 6px}.bm-n{font-size:17px}}
 .legend{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;margin-top:10px;font-size:12px;font-weight:800;color:var(--muted)}
@@ -540,7 +541,8 @@ function eventsOn(day) {
   if (!S.data) return [];
   const a = sod(day).getTime(), b = addDays(day, 1).getTime();
   return S.data.events.filter(e => e.start < b && (e.end > a || (e.end === e.start && e.start >= a)))
-    .filter(e => S.view === 'month' || (e.task ? (prefs.filter === 'all' || e.cat === prefs.filter) : ((prefs.filter === 'all' || e.cat === prefs.filter))));
+    .filter(e => S.view === 'month' || (e.task ? (prefs.filter === 'all' || e.cat === prefs.filter) : ((prefs.filter === 'all' || e.cat === prefs.filter))))
+    .sort((x, y) => (y.allDay - x.allDay) || (x.start - y.start));
 }
 function tasksOn(day) { return eventsOn(day).filter(e => e.task); }
 function overdue() {
@@ -583,6 +585,7 @@ function render() {
   <button class="fab-mic" id="fabMic" aria-label="Надиктовать планы"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2.5" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3.5"/></svg></button>
   <button class="fab" id="fab" aria-label="Добавить задачу">${ICON.plus}</button>
   <nav class="tabs">${tabBtn('day','День',ICON.day)}${tabBtn('week','Неделя',ICON.week)}${tabBtn('month','Месяц',ICON.month)}${tabBtn('inbox','Без даты',ICON.inbox, inboxCount())}</nav>`;
+  refreshDaySheet();
 }
 function renderTopSpin() { const b = $('#syncBtn'); if (b) b.classList.toggle('spin', S.loading); }
 const inboxCount = () => S.data ? S.data.inbox.filter(x => !x.done).length : 0;
@@ -1362,7 +1365,7 @@ function toast(msg) {
 function setView(v) { S.view = v; prefs.view = v; savePrefs(); if (v !== 'month') S.monthCursor = null; render(); window.scrollTo({ top: 0, behavior: 'smooth' }); }
 function selectDay(d) { S.sel = sod(d); render(); load(); }
 
-app.addEventListener('click', e => {
+function onAppClick(e) {
   const t = e.target.closest('button, [data-open], [data-inbox-open]');
   if (!t) return;
   const ds = t.dataset;
@@ -1375,6 +1378,7 @@ app.addEventListener('click', e => {
   if (ds.day) return selectDay(+ds.day);
   if (ds.goday) { S.sel = sod(+ds.goday); return setView('day'); }
   if (ds.shift) { S.sel = addDays(S.sel, +ds.shift); render(); return load(); }
+  if (ds.mday && t.classList.contains('bm-cell')) { S.sel = sod(+ds.mday); render(); openDaySheet(S.sel); return load(); }
   if (ds.mday) { S.sel = sod(+ds.mday); S.monthCursor = null; if (ds.mini && S.view !== 'day' && S.view !== 'week') S.view = 'day'; render(); return load(); }
   if (ds.mshift) { const c = S.monthCursor || S.sel; S.monthCursor = new Date(c.getFullYear(), c.getMonth() + (+ds.mshift), 1); render(); return load(); }
   if ('today' in ds) { S.sel = sod(new Date()); S.monthCursor = null; render(); return load(); }
@@ -1388,7 +1392,17 @@ app.addEventListener('click', e => {
   if (t.id === 'fabMic') return openVoice();
   if (t.id === 'syncBtn') return load(true);
   if (t.id === 'setBtn') return openSettings();
-});
+}
+app.addEventListener('click', onAppClick);
+function openDaySheet(d) {
+  openSheet(`<h3>${cap(dayTitle(d))}, ${fmt(d, { day: 'numeric', month: 'long' })}<button data-add-day>＋ Добавить</button></h3><div class="dsl">${loadLine(d)}${dayList(d, true)}</div>`, root => {
+    root.addEventListener('click', ev => {
+      if (ev.target.closest('[data-add-day]')) { closeSheet(true); return taskForm({ date: ymd(d) }); }
+      onAppClick(ev);
+    });
+  });
+}
+function refreshDaySheet() { const l = sheetEl && sheetEl.querySelector('.dsl'); if (l) l.innerHTML = loadLine(S.sel) + dayList(S.sel, true); }
 app.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[data-open],[data-inbox-open]')) { e.preventDefault(); e.target.click(); } });
 app.addEventListener('submit', async e => {
   if (e.target.id !== 'inboxForm') return;
