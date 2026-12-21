@@ -403,7 +403,7 @@ function readHashCfg() {
   return null;
 }
 function parseCode(text) {
-  text = String(text || '').trim();
+  text = String(text || '').replace(/\s+/g, '').trim();
   const m = text.match(/c=([A-Za-z0-9_\-+/=%]+)/);
   const raw = m ? m[1] : text;
   try { const o = JSON.parse(decodeURIComponent(escape(atob(decodeURIComponent(raw).replace(/-/g,'+').replace(/_/g,'/'))))); if (o.u && o.k) return o; } catch (e) {}
@@ -414,6 +414,20 @@ try { cfg = JSON.parse(localStorage.getItem(LS.cfg) || 'null'); } catch (e) {}
 const hashCfg = readHashCfg();
 if (hashCfg) { cfg = hashCfg; localStorage.setItem(LS.cfg, JSON.stringify(cfg)); }
 const FRESH_CFG = !!hashCfg;
+// иконка на экране «Домой» должна открываться уже подключённой: кладём ссылку подключения в start_url
+function personalManifest() {
+  if (!cfg) return;
+  try {
+    const b = btoa(unescape(encodeURIComponent(JSON.stringify(cfg)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    const base = location.origin + location.pathname.replace(/[^/]*$/, '');
+    const m = { name: 'Мои дела', short_name: 'Мои дела', start_url: base + '#c=' + b, scope: base, display: 'standalone', background_color: '#f5f2ff', theme_color: '#6b54e8', lang: 'ru',
+      icons: [{ src: base + 'icon-192.png', sizes: '192x192', type: 'image/png' }, { src: base + 'icon-512.png', sizes: '512x512', type: 'image/png' }] };
+    const l = document.querySelector('link[rel=manifest]');
+    if (l) l.href = 'data:application/manifest+json,' + encodeURIComponent(JSON.stringify(m));
+    if (!location.hash.includes('c=')) history.replaceState(null, '', location.pathname + location.search + '#c=' + b);
+  } catch (e) {}
+}
+personalManifest();
 const prefs = Object.assign({ schedule: true, filter: 'all', view: 'day' }, JSON.parse(localStorage.getItem(LS.prefs) || '{}'));
 const savePrefs = () => localStorage.setItem(LS.prefs, JSON.stringify(prefs));
 
@@ -835,7 +849,7 @@ function renderSetup(err) {
     cfg = c;
     try { await api('ping'); } catch (e) { cfg = null; return renderSetup('Не удалось подключиться: ' + e.message); }
     localStorage.setItem(LS.cfg, JSON.stringify(cfg));
-    await importLocal();
+    await importLocal(); personalManifest();
     toast('Подключено! 🎉'); render(); load(true);
   };
   $('#codeBtn').onclick = () => go($('#codeInput').value);
