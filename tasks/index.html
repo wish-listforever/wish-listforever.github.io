@@ -539,7 +539,7 @@ function eventsOn(day) {
   if (!S.data) return [];
   const a = sod(day).getTime(), b = addDays(day, 1).getTime();
   return S.data.events.filter(e => e.start < b && (e.end > a || (e.end === e.start && e.start >= a)))
-    .filter(e => S.view === 'month' || (e.task ? (prefs.filter === 'all' || e.cat === prefs.filter) : (prefs.schedule && (prefs.filter === 'all' || e.cat === prefs.filter))));
+    .filter(e => S.view === 'month' || (e.task ? (prefs.filter === 'all' || e.cat === prefs.filter) : ((prefs.filter === 'all' || e.cat === prefs.filter))));
 }
 function tasksOn(day) { return eventsOn(day).filter(e => e.task); }
 function overdue() {
@@ -623,7 +623,6 @@ function filtersHTML() {
   return `<div class="chips">
     <button class="chip ${prefs.filter === 'all' ? 'on' : ''}" data-filter="all">Всё</button>
     ${cs.map(c => `<button class="chip ${prefs.filter === c.id ? 'c-on' : ''}" data-filter="${esc(c.id)}" style="${prefs.filter === c.id ? `background:${esc(c.color)}` : ''}">${esc(c.emoji)} ${esc(c.name)}</button>`).join('')}
-    <button class="chip ${prefs.schedule ? '' : 'on'}" data-toggle-sched>${prefs.schedule ? '🙈 Скрыть расписание' : '🗓 Показать расписание'}</button>
   </div>`;
 }
 
@@ -1014,7 +1013,6 @@ function openSettings() {
   const html = () => `
     <h3>Настройки<button data-close>Закрыть</button></h3>
     <div class="panel" style="box-shadow:none">
-      <label class="switch">Показывать расписание из календарей <input type="checkbox" id="sSched" ${prefs.schedule ? 'checked' : ''}></label>
     </div>
     <div class="field"><span class="flabel">Разделы</span>
       <div class="panel" style="box-shadow:none;padding:4px 14px" id="catList">
@@ -1035,7 +1033,6 @@ function openSettings() {
     const re = () => { root.innerHTML = '<div class="grab"></div>' + html(); bind(); };
     const bind = () => {
       root.querySelector('[data-close]').onclick = () => closeSheet();
-      $('#sSched', root).onchange = e => { prefs.schedule = e.target.checked; savePrefs(); render(); };
       root.querySelectorAll('#catList [data-k]').forEach(inp => inp.oninput = () => { cs[+inp.dataset.i][inp.dataset.k] = inp.value; });
       root.querySelectorAll('[data-rm]').forEach(b => b.onclick = () => { if (cs.length < 2) return; cs.splice(+b.dataset.rm, 1); re(); });
       root.querySelector('[data-addcat]').onclick = () => { cs.push({ id: 'c' + Date.now().toString(36), name: 'Новый', emoji: '⭐', color: '#8f7cf7', ev: '1' }); re(); };
@@ -1383,7 +1380,6 @@ app.addEventListener('click', e => {
   if (ds.wmode) { prefs.wmode = ds.wmode; savePrefs(); return render(); }
   if (ds.past !== undefined) { S.showPast = !S.showPast; return render(); }
   if (ds.filter) { prefs.filter = ds.filter; savePrefs(); return render(); }
-  if ('toggleSched' in ds) { prefs.schedule = !prefs.schedule; savePrefs(); return render(); }
   if ('inboxClear' in ds) return (async () => { for (const x of S.data.inbox.filter(i => i.done)) S.data.inbox = await api('inboxRemove', { id: x.id }); render(); })().catch(err => toast('Ошибка: ' + err.message));
   if (ds.open) { const ev = findEvent(ds.open); return ev && openEvent(ev); }
   if (ds.inboxOpen) { const x = S.data.inbox.find(i => i.id === ds.inboxOpen); return x && openInbox(x); }
