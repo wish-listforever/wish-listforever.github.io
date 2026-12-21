@@ -469,7 +469,7 @@ async function sbApi(action, data) {
   if (action !== 'list') return j.data;
   const d = j.data, cs = d.cats || [];
   const doneSet = new Set((d.done || []).map(x => x.id + '|' + x.day));
-  const events = (d.schedule || []).map(e => Object.assign({ task: false, cat: '', rep: 'none', remind: [], done: false }, e));
+  const events = (d.schedule || []).map(e => Object.assign({ task: false, cat: /карат/i.test(e.title || '') ? 'sport' : 'study', rep: 'none', remind: [], done: false }, e));
   const from = data.from, to = data.to;
   for (const t of d.tasks || []) {
     const c = cs.find(x => x.id === t.cat) || cs[cs.length - 1] || { color: '#a393bf' };
@@ -538,7 +538,7 @@ function eventsOn(day) {
   if (!S.data) return [];
   const a = sod(day).getTime(), b = addDays(day, 1).getTime();
   return S.data.events.filter(e => e.start < b && (e.end > a || (e.end === e.start && e.start >= a)))
-    .filter(e => S.view === 'month' || (e.task ? (prefs.filter === 'all' || e.cat === prefs.filter) : (prefs.schedule && prefs.filter === 'all')));
+    .filter(e => S.view === 'month' || (e.task ? (prefs.filter === 'all' || e.cat === prefs.filter) : (prefs.schedule && (prefs.filter === 'all' || e.cat === prefs.filter))));
 }
 function tasksOn(day) { return eventsOn(day).filter(e => e.task); }
 function overdue() {
@@ -1060,7 +1060,7 @@ const CAT_RULES = [
   ['errand', /купить|магазин|продукт|аптек|забрать|посылк|ozon|озон|wb|вайлдбер|оплатить|записаться|банк|почт|отнести|заказать|отправить|вернуть|мфц|документ/],
   ['self', /маск|\sсон|спать|отдых|медит|маникюр|педикюр|ванн|уход|мам|пап|бабушк|подруг|позвонить|встрет|встреч|саш|свидан|кино|книг|прогулк|погулять|врач|стоматолог|психолог|витамин/],
 ];
-function guessCat(t) { for (const [id, re] of CAT_RULES) if (re.test(t) && cats().some(c => c.id === id)) return id; return (cats().find(c => c.id === 'other') || cats()[cats().length - 1] || {}).id; }
+function guessCat(t) { for (const [id, re] of CAT_RULES) if (re.test(t) && cats().some(c => c.id === id)) return id; return (cats().find(c => c.id === 'other') || cats().find(c => c.id === 'self') || cats()[cats().length - 1] || {}).id; }
 function nextWeekday(wd, base) { const t = sod(base); let d = (wd - t.getDay() + 7) % 7; return addDays(t, d); }
 
 function parseChunk(raw, ctx) {
@@ -1393,7 +1393,7 @@ app.addEventListener('submit', async e => {
   e.preventDefault();
   const inp = $('#inboxInput'); const v = inp.value.trim(); if (!v) return;
   inp.value = '';
-  const tmp = { id: 'tmp' + Date.now(), title: v, cat: prefs.filter !== 'all' ? prefs.filter : 'other', notes: '', done: false };
+  const tmp = { id: 'tmp' + Date.now(), title: v, cat: prefs.filter !== 'all' ? prefs.filter : guessCat(v), notes: '', done: false };
   S.data.inbox.unshift(tmp); render(); $('#inboxInput')?.focus();
   try { S.data.inbox = await api('inboxAdd', { title: v, cat: tmp.cat }); persistCache(); render(); $('#inboxInput')?.focus(); }
   catch (err) { S.data.inbox = S.data.inbox.filter(x => x !== tmp); render(); toast('Ошибка: ' + err.message); }
