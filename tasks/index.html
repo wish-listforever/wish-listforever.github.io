@@ -282,6 +282,31 @@ h2.sec .seg button.on{background:var(--card);color:var(--fg)}
 .layout.mlay{grid-template-columns:1fr}
 .layout.mlay .aside{display:none}
 @media (min-width:700px){.mlay .bm-cell{min-height:170px;padding:8px;gap:4px}.mlay .bm-ev{font-size:14px;padding:4px 7px;-webkit-line-clamp:2;border-left-width:3px;border-radius:6px}.mlay .bm-n{font-size:18px}.mlay .bm{gap:4px}.mlay .bm-more{font-size:13px}.mlay .bm-wd{font-size:13px}}
+/* месяц как в календаре iPhone */
+.mlay .month-h{display:none}
+.mtitle{font-size:28px}
+.top-actions .round[data-mshift]{font-size:24px;font-weight:900;color:var(--fg);line-height:1}
+.bm-ev i{font-style:normal;font-weight:700;opacity:.85}
+@media (max-width:699px){
+  .mlay .bmp{margin:4px -16px 0;padding:0;border-radius:0;border:0;box-shadow:none;background:transparent}
+  .mlay .bm{gap:0;border-top:1px solid var(--line)}
+  .mlay .bm-wd{font-size:15px;font-weight:800;color:var(--fg);padding:7px 0;background:var(--soft);border-bottom:1px solid var(--line);text-transform:capitalize}
+  .mlay .bm-wd.we:last-of-type{color:#ff5a6a}
+  .mlay .bm-cell{min-height:max(112px,calc((100dvh - 330px) / 5));border-radius:0;background:var(--card);border:0;border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:3px 1px;gap:3px}
+  .mlay .bm-cell:nth-child(7n){border-right:0}
+  .mlay .bm-cell.out{opacity:1;background:var(--soft)}
+  .mlay .bm-cell.out .bm-n{opacity:.5}
+  .mlay .bm-cell.sel{box-shadow:inset 0 0 0 2px var(--fg)}
+  .mlay .bm-n{font-size:13px;font-weight:600;padding-left:3px}
+  .mlay .bm-cell.today .bm-n{background:#ff5a6a;color:#fff;border-radius:999px;padding:0 6px;align-self:flex-start;margin-left:2px}
+  .mlay .bm-cell .lbar,.mlay .legend{display:none}
+  .mlay .bm-ev{display:block;white-space:nowrap;overflow:hidden;text-overflow:clip;-webkit-line-clamp:unset;background:var(--c);color:#fff;border:0;border-radius:3px;font-size:10.5px;font-weight:800;line-height:1.35;padding:1px 3px;margin:0 1px}
+  .mlay .bm-ev.done{opacity:.5}
+  .mlay .bm-more{font-size:10.5px}
+  .mlay .bm-ev i{font-size:8.5px;opacity:.9}
+  .mlay .bmp ~ *{display:none!important}
+}
+
 .bm-more{font-size:9.5px;font-weight:900;color:var(--muted);padding-left:3px}
 @media (min-width:700px){.bm-cell{min-height:150px;padding:7px;gap:3px}.bm-ev{font-size:12.5px;padding:3px 6px}.bm-n{font-size:17px}}
 .legend{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;margin-top:10px;font-size:12px;font-weight:800;color:var(--muted)}
@@ -565,9 +590,9 @@ function render() {
   app.innerHTML = `
   <header class="top wrap ${S.view === 'month' ? 'wide' : ''}">
     <div class="top-row">
-      <div class="hello">${fmt(now, { day: 'numeric', month: 'long' })}<small>${cap(fmt(now, { weekday: 'long' }))}</small></div>
+      ${S.view === 'month' ? `<div class="hello mtitle">${cap(fmt(S.monthCursor || S.sel, { month: 'long', year: 'numeric' }).replace(/\s*г\.?$/, ''))}</div>` : `<div class="hello">${fmt(now, { day: 'numeric', month: 'long' })}<small>${cap(fmt(now, { weekday: 'long' }))}</small></div>`}
       <div class="top-actions">
-        <button class="round ${S.loading ? 'spin' : ''}" id="syncBtn" aria-label="Обновить">${ICON.sync}</button>
+        ${S.view === 'month' ? `<button class="round" data-mshift="-1" aria-label="Прошлый месяц">‹</button><button class="round" data-mshift="1" aria-label="Следующий месяц">›</button>` : `<button class="round ${S.loading ? 'spin' : ''}" id="syncBtn" aria-label="Обновить">${ICON.sync}</button>`}
         <button class="round" id="setBtn" aria-label="Настройки">${ICON.gear}</button>
       </div>
     </div>
@@ -822,7 +847,7 @@ function bigMonthHTML() {
     const show = es.slice(0, 4);
     cells += `<button class="bm-cell ${d.getMonth() !== m0.getMonth() ? 'out' : ''} ${same(d, t) ? 'today' : ''} ${same(d, S.sel) ? 'sel' : ''} ${d.getDay() % 6 === 0 ? 'we' : ''}" data-mday="${d.getTime()}">
       <span class="bm-n">${d.getDate()}</span>${S.data ? loadBar(d) : ''}
-      ${show.map(e => `<span class="bm-ev ${e.task ? 'task' : ''} ${e.done ? 'done' : ''}" style="--c:${esc(e.color)}">${esc(innerWidth < 700 ? e.title.split(' — ')[0].split(' · ')[0] : e.title)}</span>`).join('')}
+      ${show.map(e => `<span class="bm-ev ${e.task ? 'task' : ''} ${e.done ? 'done' : ''}" style="--c:${esc(e.color)}">${!e.allDay ? `<i>${hm(e.start)}</i> ` : ''}${esc(innerWidth < 700 ? e.title.split(' — ')[0].split(' · ')[0] : e.title)}</span>`).join('')}
       ${es.length > 4 ? `<span class="bm-more">+${es.length - 4}</span>` : ''}
     </button>`;
   }
