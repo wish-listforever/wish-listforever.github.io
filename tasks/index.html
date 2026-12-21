@@ -266,17 +266,17 @@ h2.sec .seg button.on{background:var(--card);color:var(--fg)}
 .bm{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}
 .bm-wd{text-align:center;font-size:11px;font-weight:900;color:var(--muted);text-transform:uppercase;padding-bottom:4px}
 .bm-wd.we{color:var(--accent2)}
-.bm-cell{min-height:92px;border-radius:10px;background:var(--soft);display:flex;flex-direction:column;align-items:stretch;padding:4px 3px;gap:2px;text-align:left;overflow:hidden;border:1.5px solid transparent}
+.bm-cell{min-height:120px;border-radius:10px;background:var(--soft);display:flex;flex-direction:column;align-items:stretch;padding:4px 3px;gap:2px;text-align:left;overflow:hidden;border:1.5px solid transparent}
 .bm-cell.out{opacity:.38}
 .bm-cell.sel{border-color:var(--accent)}
-.bm-n{font-size:13px;font-weight:900;padding-left:2px}
+.bm-n{font-size:15px;font-weight:900;padding-left:2px}
 .bm-cell.we .bm-n{color:var(--accent2)}
 .bm-cell.today .bm-n{background:var(--accent2);color:#fff;border-radius:999px;align-self:flex-start;padding:0 6px}
 .bm-cell .lbar{margin:1px 2px 2px;height:3px}
-.bm-ev{font-size:9.5px;font-weight:800;line-height:1.2;padding:1px 3px;border-radius:4px;background:color-mix(in srgb,var(--c) 26%,var(--card));overflow:hidden;border-left:2px solid var(--c);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere}
+.bm-ev{font-size:10.5px;font-weight:800;line-height:1.2;padding:1px 3px;border-radius:4px;background:color-mix(in srgb,var(--c) 26%,var(--card));overflow:hidden;border-left:2px solid var(--c);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere}
 .bm-ev.done{opacity:.45;text-decoration:line-through}
 .bm-more{font-size:9.5px;font-weight:900;color:var(--muted);padding-left:3px}
-@media (min-width:700px){.bm-cell{min-height:110px;padding:6px}.bm-ev{font-size:11.5px;padding:2px 5px}.bm-n{font-size:14px}}
+@media (min-width:700px){.bm-cell{min-height:150px;padding:7px;gap:3px}.bm-ev{font-size:12.5px;padding:3px 6px}.bm-n{font-size:17px}}
 .legend{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;margin-top:10px;font-size:12px;font-weight:800;color:var(--muted)}
 .legend i{display:inline-block;width:10px;height:4px;border-radius:3px;margin-right:4px;vertical-align:middle}
 
@@ -807,11 +807,11 @@ function bigMonthHTML() {
     const d = addDays(start, i);
     if (i >= 35 && d.getMonth() !== m0.getMonth()) break;
     const es = S.data ? eventsOn(d) : [];
-    const show = es.slice(0, 3);
+    const show = es.slice(0, 4);
     cells += `<button class="bm-cell ${d.getMonth() !== m0.getMonth() ? 'out' : ''} ${same(d, t) ? 'today' : ''} ${same(d, S.sel) ? 'sel' : ''} ${d.getDay() % 6 === 0 ? 'we' : ''}" data-mday="${d.getTime()}">
       <span class="bm-n">${d.getDate()}</span>${S.data ? loadBar(d) : ''}
       ${show.map(e => `<span class="bm-ev ${e.task ? 'task' : ''} ${e.done ? 'done' : ''}" style="--c:${esc(e.color)}">${esc(e.title)}</span>`).join('')}
-      ${es.length > 3 ? `<span class="bm-more">+${es.length - 3}</span>` : ''}
+      ${es.length > 4 ? `<span class="bm-more">+${es.length - 4}</span>` : ''}
     </button>`;
   }
   return `<div class="month-h"><button data-mshift="-1" aria-label="Прошлый месяц">‹</button><b>${fmt(m0, { month: 'long', year: 'numeric' })}</b><button data-mshift="1" aria-label="Следующий месяц">›</button></div>
